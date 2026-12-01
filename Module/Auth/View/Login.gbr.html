@@ -1,0 +1,43 @@
+@extends('Default/layout')
+
+@section('content')
+<div class="auth-wrap">
+    <div class="card auth-card">
+        <div class="auth-head">
+            <span class="badge-accent">Mulyo Go Auth</span>
+            <h1>Sign in to your account</h1>
+            <p class="muted">Masuk untuk mengakses halaman Sample CRUD &amp; Server-Side DataTable.</p>
+        </div>
+
+        <form method="POST" action="/auth/login" class="form-stack">
+            @csrf
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" type="email" name="email" value="{{ old .Old "email" "admin@mulyo-go.local" }}" placeholder="admin@mulyo-go.local" required autocomplete="email">
+                @error('email')
+                <div class="field-error">{{ . }}</div>
+                @enderror
+            </div>
+
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+                @error('password')
+                <div class="field-error">{{ . }}</div>
+                @enderror
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+        </form>
+
+        <div class="demo-box">
+            <strong>Demo Account (SQLite Seeded):</strong>
+            <div>Email: <code>admin@mulyo-go.local</code> &nbsp;·&nbsp; Password: <code>password</code></div>
+        </div>
+
+        <p class="auth-foot">
+            Belum punya akun? <a href="/auth/register">Daftar sekarang</a>
+        </p>
+    </div>
+</div>
+@endsection

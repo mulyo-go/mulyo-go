@@ -1,0 +1,12 @@
+root = "."
+testdata_dir = "testdata"
+tmp_dir = "tmp"
+
+[build]
+  args_bin = ["serve"]
+  bin = "./tmp/main.exe"
+  cmd = "go build -o ./tmp/main.exe ."
+  delay = 1000
+  exclude_dir = ["tmp", "storage", "vendor", "node_modules", ".git", "Web", "dist"]
+  include_ext = ["go", "toml", "html"]
+  kill_on_error = true

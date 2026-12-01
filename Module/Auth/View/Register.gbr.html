@@ -1,0 +1,46 @@
+@extends('Default/layout')
+
+@section('content')
+<div class="auth-wrap">
+    <div class="card auth-card">
+        <div class="auth-head">
+            <span class="badge-accent">Mulyo Go Auth</span>
+            <h1>Create an account</h1>
+            <p class="muted">Buat akun baru — tersimpan langsung ke SQLite dengan bcrypt hash.</p>
+        </div>
+
+        <form method="POST" action="/auth/register" class="form-stack">
+            @csrf
+            <div class="field">
+                <label for="name">Full Name</label>
+                <input id="name" type="text" name="name" value="{{ old .Old "name" "" }}" placeholder="Budi Santoso" required>
+                @error('name')
+                <div class="field-error">{{ . }}</div>
+                @enderror
+            </div>
+
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" type="email" name="email" value="{{ old .Old "email" "" }}" placeholder="budi@example.com" required autocomplete="email">
+                @error('email')
+                <div class="field-error">{{ . }}</div>
+                @enderror
+            </div>
+
+            <div class="field">
+                <label for="password">Password (min. 6 karakter)</label>
+                <input id="password" type="password" name="password" placeholder="••••••••" required autocomplete="new-password">
+                @error('password')
+                <div class="field-error">{{ . }}</div>
+                @enderror
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+        </form>
+
+        <p class="auth-foot">
+            Sudah punya akun? <a href="/auth/login">Sign In</a>
+        </p>
+    </div>
+</div>
+@endsection

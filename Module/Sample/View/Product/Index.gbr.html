@@ -1,0 +1,591 @@
+@extends('Default/layout')
+
+@section('content')
+<div class="page-head">
+    <div>
+        <span class="badge-accent">Sample HMVC Module · SQLite</span>
+        <h1>Products CRUD &amp; Server-Side DataTable</h1>
+        <p class="muted">Contoh lengkap Auth Guard, CSRF protection, Advanced Filter operator, dan <code>helper.NewDataTable</code> + jQuery DataTables server-side.</p>
+    </div>
+    <button type="button" class="btn btn-primary" id="btnAdd">+ Add Product</button>
+</div>
+
+<div class="stats-row">
+    <div class="stat-card">
+        <span class="stat-label">Total Products</span>
+        <strong class="stat-value" id="statTotal">{{ .TotalCount }}</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Active</span>
+        <strong class="stat-value" id="statActive">{{ .ActiveCount }}</strong>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Out of Stock</span>
+        <strong class="stat-value" id="statEmpty">{{ .OutOfStock }}</strong>
+    </div>
+</div>
+
+<!-- Advanced Filter Card (Mulyo Go helper.NewDataTable convention) -->
+<div class="card filter-card">
+    <div class="filter-head">
+        <h3>Filter Database Produk</h3>
+        <button type="button" class="btn btn-outline btn-sm" id="toggleAdvancedFilter" aria-expanded="true">
+            Advanced Search ▾
+        </button>
+    </div>
+    <div class="filter-body" id="advancedFilterBody">
+        <form id="filterDataTable">
+            <!-- SKU Produk Row -->
+            <div class="filter-row">
+                <label class="filter-label">SKU Produk</label>
+                <div class="filter-input-group">
+                    <select class="filter-operator" name="tempOperator[products.sku]">
+                        <option value="=">=</option>
+                        <option value="LIKE" selected>LIKE</option>
+                        <option value="LIKE -%">LIKE -%</option>
+                        <option value="!=">!=</option>
+                    </select>
+                    <input type="text" class="filter-value" placeholder="Cari SKU produk (misal: MG-001)..." name="tempSearch[products.sku]">
+                </div>
+            </div>
+
+            <!-- Nama Produk Row -->
+            <div class="filter-row">
+                <label class="filter-label">Nama Produk</label>
+                <div class="filter-input-group">
+                    <select class="filter-operator" name="tempOperator[products.name]">
+                        <option value="=">=</option>
+                        <option value="LIKE" selected>LIKE</option>
+                        <option value="LIKE -%">LIKE -%</option>
+                    </select>
+                    <input type="text" class="filter-value" placeholder="Cari nama produk..." name="tempSearch[products.name]">
+                </div>
+            </div>
+
+            <!-- Kategori Row -->
+            <div class="filter-row">
+                <label class="filter-label">Kategori</label>
+                <div class="filter-input-group">
+                    <select class="filter-operator" name="tempOperator[products.category]">
+                        <option value="=" selected>=</option>
+                        <option value="!=">!=</option>
+                    </select>
+                    <select class="filter-value" name="tempSearch[products.category]">
+                        <option value="">-- Semua Kategori --</option>
+                        {{ range .Categories }}
+                        <option value="{{ . }}">{{ . }}</option>
+                        {{ end }}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Harga (IDR) Row -->
+            <div class="filter-row">
+                <label class="filter-label">Harga (IDR)</label>
+                <div class="filter-input-group">
+                    <select class="filter-operator" name="tempOperator[products.price]" id="filter_operator_price">
+                        <option value=">=" selected>&gt;=</option>
+                        <option value="<=">&lt;=</option>
+                        <option value="=">=</option>
+                        <option value="BETWEEN">BETWEEN</option>
+                    </select>
+                    <input type="text" class="filter-value" id="filter_price" placeholder="Contoh: 500000" name="tempSearch[products.price]">
+                </div>
+            </div>
+
+            <!-- Status Row -->
+            <div class="filter-row">
+                <label class="filter-label">Status</label>
+                <div class="filter-input-group">
+                    <select class="filter-operator" name="tempOperator[products.status]">
+                        <option value="=" selected>=</option>
+                        <option value="!=">!=</option>
+                    </select>
+                    <select class="filter-value" name="tempSearch[products.status]">
+                        <option value="">-- Semua Status --</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-divider"></div>
+            <div class="filter-actions">
+                <button class="btn btn-outline btn-sm datatable-reset" type="button">Reset</button>
+                <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Main Product Server-Side DataTable Card -->
+<div class="card dt-card">
+    <div class="table-wrap">
+        <table id="sample_table_products" class="data-table" style="width:100%">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th class="text-right">Price (IDR)</th>
+                    <th class="text-right">Stock</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create / Edit Modal -->
+<div class="modal-backdrop" id="productModal" hidden>
+    <div class="modal-box">
+        <div class="modal-head">
+            <h2 id="modalTitle">Add Product</h2>
+            <button type="button" class="icon-btn" id="btnCloseModal" aria-label="Close">✕</button>
+        </div>
+        <form id="productForm" class="form-stack">
+            <input type="hidden" name="id" id="fId">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="fSku">SKU</label>
+                    <input id="fSku" name="sku" type="text" placeholder="MG-013" required>
+                </div>
+                <div class="field">
+                    <label for="fCategory">Category</label>
+                    <select id="fCategory" name="category" required>
+                        <option value="Hardware">Hardware</option>
+                        <option value="Accessories">Accessories</option>
+                        <option value="Display">Display</option>
+                        <option value="Audio">Audio</option>
+                        <option value="Storage">Storage</option>
+                        <option value="Workspace">Workspace</option>
+                        <option value="General">General</option>
+                    </select>
+                </div>
+            </div>
+            <div class="field">
+                <label for="fName">Product Name</label>
+                <input id="fName" name="name" type="text" placeholder="Mechanical Keyboard" required>
+            </div>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="fPrice">Price (IDR)</label>
+                    <input id="fPrice" name="price" type="number" min="0" step="1000" value="0" required>
+                </div>
+                <div class="field">
+                    <label for="fStock">Stock</label>
+                    <input id="fStock" name="stock" type="number" min="0" value="0" required>
+                </div>
+            </div>
+            <div class="field">
+                <label for="fStatus">Status</label>
+                <select id="fStatus" name="status" required>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                </select>
+            </div>
+            <div id="formError" class="alert alert-error" hidden></div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" id="btnCancelModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="btnSave">Save Product</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+@endsection
+
+@push('css')
+<link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.dataTables.min.css">
+<style>
+.filter-card { margin-bottom: 20px; }
+.filter-head {
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.filter-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.filter-body {
+    border-top: 1px solid var(--border);
+    padding: 18px 20px;
+}
+.filter-body[hidden] { display: none !important; }
+.filter-row {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 11px;
+}
+.filter-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+}
+.filter-input-group {
+    display: flex;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--bg);
+}
+.filter-input-group:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.filter-operator {
+    width: 120px;
+    flex-shrink: 0;
+    border: none;
+    border-right: 1px solid var(--border);
+    background-color: var(--surface-muted);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23007D9C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px 12px;
+    appearance: none;
+    -webkit-appearance: none;
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 12.5px;
+    text-align: center;
+    text-align-last: center;
+    padding: 8px 28px 8px 10px;
+    cursor: pointer;
+    outline: none;
+}
+.filter-value {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13.5px;
+    padding: 8px 12px;
+    outline: none;
+}
+select.filter-value {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23706F6C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 12px 12px;
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 34px;
+    cursor: pointer;
+}
+.filter-divider {
+    border-top: 1px dashed var(--border);
+    margin: 14px 0 12px;
+}
+.filter-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Harmonize DataTables 2 UI with Mulyo Go Light/Dark palette */
+.dt-card { padding: 18px 20px; }
+div.dt-container { color: var(--ink); font-size: 13.5px; }
+div.dt-container .dt-layout-row { margin: 0 0 14px; }
+div.dt-container .dt-layout-row:last-child { margin: 14px 0 0; }
+div.dt-container .dt-search input,
+div.dt-container .dt-length select {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 13px;
+}
+div.dt-container .dt-search input:focus,
+div.dt-container .dt-length select:focus {
+    border-color: var(--accent);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+table.dataTable thead > tr > th,
+table.dataTable thead > tr > td {
+    border-bottom: 1px solid var(--border) !important;
+    background: var(--surface-muted);
+    color: var(--ink-muted);
+}
+table.dataTable tbody tr { background: transparent !important; }
+table.dataTable tbody tr:hover { background: var(--surface-muted) !important; }
+table.dataTable.no-footer { border-bottom: 1px solid var(--border) !important; }
+div.dt-container .dt-paging .dt-paging-button {
+    color: var(--ink) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: 6px !important;
+    background: var(--surface) !important;
+    margin-left: 4px;
+    padding: 4px 10px !important;
+    font-size: 12.5px;
+}
+div.dt-container .dt-paging .dt-paging-button.current,
+div.dt-container .dt-paging .dt-paging-button.current:hover {
+    background: var(--btn-bg) !important;
+    color: var(--btn-ink) !important;
+    border-color: var(--btn-bg) !important;
+}
+div.dt-container .dt-paging .dt-paging-button:hover:not(.disabled):not(.current) {
+    background: var(--surface-muted) !important;
+    color: var(--ink) !important;
+}
+div.dt-container .dt-info { color: var(--ink-muted); font-size: 12.5px; }
+div.dt-processing {
+    background: var(--surface) !important;
+    color: var(--accent) !important;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    font-weight: 600;
+}
+
+@media (max-width: 680px) {
+    .filter-row { grid-template-columns: 1fr; gap: 6px; }
+}
+</style>
+@endpush
+
+@push('js')
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/2.2.2/js/dataTables.min.js"></script>
+<script>
+$(document).ready(function () {
+    const modal = document.getElementById('productModal');
+    const form = document.getElementById('productForm');
+    const formErr = document.getElementById('formError');
+
+    function formatIDR(n) {
+        return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHTML(str) {
+        return String(str ?? '').replace(/[&<>"']/g, function (m) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+        });
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.hidden = false;
+        setTimeout(function () { t.hidden = true; }, 2600);
+    }
+
+    // Toggle collapsible Advanced Filter panel
+    $('#toggleAdvancedFilter').on('click', function () {
+        const body = document.getElementById('advancedFilterBody');
+        const nextHidden = !body.hidden;
+        body.hidden = nextHidden;
+        $(this).attr('aria-expanded', String(!nextHidden));
+        $(this).text(nextHidden ? 'Advanced Search ▸' : 'Advanced Search ▾');
+    });
+
+    // Dynamic placeholder when Price operator switches to BETWEEN
+    $('#filter_operator_price').on('change', function () {
+        const isBetween = $(this).val() === 'BETWEEN';
+        $('#filter_price').attr('placeholder', isBetween ? 'Contoh: 500000 to 2000000' : 'Contoh: 500000');
+    });
+
+    // Server-Side jQuery DataTables (Mulyo Go helper.NewDataTable protocol)
+    const table = $('#sample_table_products').DataTable({
+        processing: true,
+        serverSide: true,
+        ordering: true,
+        order: [[0, 'desc']],
+        searching: true,
+        pageLength: 10,
+        lengthMenu: [5, 10, 25, 50],
+        ajax: {
+            url: '/sample/product/data-table',
+            dataType: 'json',
+            type: 'POST',
+            headers: {
+                'X-CSRF-Token': getCsrfToken()
+            },
+            data: function (d) {
+                d._token = getCsrfToken();
+                var formArr = $('form#filterDataTable').serializeArray();
+                formArr.forEach(function (item) {
+                    d[item.name] = item.value;
+                });
+                return d;
+            }
+        },
+        language: {
+            processing: 'Memuat data server-side...',
+            zeroRecords: 'Tidak ada produk yang cocok',
+            info: 'Menampilkan _START_ s/d _END_ dari total _TOTAL_ produk',
+            infoEmpty: 'Menampilkan 0 data',
+            infoFiltered: '(disaring dari _MAX_ total produk)',
+            lengthMenu: 'Tampilkan _MENU_',
+            search: 'Cari cepat:'
+        },
+        columns: [
+            {
+                data: 'sku',
+                name: 'products.sku',
+                render: function (data) {
+                    return '<code>' + escapeHTML(data) + '</code>';
+                }
+            },
+            {
+                data: 'name',
+                name: 'products.name',
+                render: function (data) {
+                    return '<strong>' + escapeHTML(data) + '</strong>';
+                }
+            },
+            {
+                data: 'category',
+                name: 'products.category',
+                render: function (data) {
+                    return escapeHTML(data);
+                }
+            },
+            {
+                data: 'price',
+                name: 'products.price',
+                className: 'text-right',
+                render: function (data) {
+                    return formatIDR(data);
+                }
+            },
+            {
+                data: 'stock',
+                name: 'products.stock',
+                className: 'text-right',
+                render: function (data) {
+                    return Number(data || 0);
+                }
+            },
+            {
+                data: 'status',
+                name: 'products.status',
+                render: function (data) {
+                    const cls = data === 'active' ? 'pill-green' : 'pill-gray';
+                    return '<span class="pill ' + cls + '">' + escapeHTML(data) + '</span>';
+                }
+            },
+            {
+                data: 'id',
+                name: 'products.id',
+                className: 'text-right',
+                orderable: false,
+                searchable: false,
+                render: function (data) {
+                    return '<button type="button" class="btn-text btn-edit" data-id="' + data + '">Edit</button>' +
+                           '<button type="button" class="btn-text btn-danger btn-delete" data-id="' + data + '">Delete</button>';
+                }
+            }
+        ]
+    });
+
+    table.on('xhr.dt', function (e, settings, json) {
+        if (json && typeof json.recordsTotal !== 'undefined') {
+            $('#statTotal').text(json.recordsTotal);
+        }
+    });
+
+    // Submit Advanced Filter
+    $('#filterDataTable').on('submit', function (e) {
+        e.preventDefault();
+        table.ajax.reload();
+    });
+
+    // Reset Advanced Filter
+    $('.datatable-reset').on('click', function () {
+        $('#filterDataTable')[0].reset();
+        $('#filter_price').attr('placeholder', 'Contoh: 500000');
+        table.ajax.reload();
+    });
+
+    // Modal Create / Edit helpers
+    function openModal(item) {
+        formErr.hidden = true;
+        form.reset();
+        if (item) {
+            $('#modalTitle').text('Edit Product');
+            $('#fId').val(item.id);
+            $('#fSku').val(item.sku);
+            $('#fName').val(item.name);
+            $('#fCategory').val(item.category);
+            $('#fPrice').val(item.price);
+            $('#fStock').val(item.stock);
+            $('#fStatus').val(item.status);
+        } else {
+            $('#modalTitle').text('Add Product');
+            $('#fId').val('');
+        }
+        modal.hidden = false;
+    }
+
+    function closeModal() { modal.hidden = true; }
+
+    $('#btnAdd').on('click', function () { openModal(null); });
+    $('#btnCloseModal, #btnCancelModal').on('click', closeModal);
+
+    // Edit row button
+    $('#sample_table_products tbody').on('click', '.btn-edit', function () {
+        const rowData = table.row($(this).closest('tr')).data();
+        if (rowData) openModal(rowData);
+    });
+
+    // Delete row button
+    $('#sample_table_products tbody').on('click', '.btn-delete', function () {
+        const id = $(this).data('id');
+        if (!confirm('Hapus produk ini?')) return;
+        $.ajax({
+            url: '/sample/product/delete',
+            type: 'POST',
+            headers: { 'X-CSRF-Token': getCsrfToken() },
+            data: { id: id, _token: getCsrfToken() },
+            success: function (res) {
+                showToast((res && res.message) || 'Produk berhasil dihapus.');
+                table.ajax.reload(null, false);
+            },
+            error: function (xhr) {
+                const json = xhr.responseJSON || {};
+                showToast(json.message || 'Gagal menghapus produk.');
+            }
+        });
+    });
+
+    // Create / Update form submit
+    $('#productForm').on('submit', function (e) {
+        e.preventDefault();
+        formErr.hidden = true;
+        const payload = $(this).serialize() + '&_token=' + encodeURIComponent(getCsrfToken());
+        const isEdit = Boolean($('#fId').val());
+        const url = isEdit ? '/sample/product/update' : '/sample/product/store';
+
+        $.ajax({
+            url: url,
+            type: 'POST',
+            headers: { 'X-CSRF-Token': getCsrfToken(), 'Accept': 'application/json' },
+            data: payload,
+            success: function (res) {
+                closeModal();
+                showToast((res && res.message) || 'Berhasil disimpan.');
+                table.ajax.reload(null, false);
+            },
+            error: function (xhr) {
+                const json = xhr.responseJSON || {};
+                const msg = json.errors ? Object.values(json.errors).join(' · ') : (json.message || 'Gagal menyimpan');
+                formErr.textContent = msg;
+                formErr.hidden = false;
+            }
+        });
+    });
+});
+</script>
+@endpush

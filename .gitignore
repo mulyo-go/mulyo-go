@@ -1,0 +1,31 @@
+# Binaries & build artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+dist/
+tmp/
+bin/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs & runtime storage
+storage/logs/*.log
+storage/logs/**/*.log
+storage/*.sqlite
+storage/*.sqlite-*
+storage/public/*
+!storage/public/.gitkeep
+!storage/logs/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

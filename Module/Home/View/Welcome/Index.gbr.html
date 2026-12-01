@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ .CsrfToken }}">
+    <title>{{ if .AppName }}{{ .AppName }}{{ else }}Mulyo Go{{ end }}</title>
+    <style>
+        :root {
+            --bg: #FDFDFC;
+            --surface: #FFFFFF;
+            --surface-muted: #F5F5F3;
+            --border: #E3E3E0;
+            --border-strong: #D0D0CB;
+            --ink: #1B1B18;
+            --ink-muted: #706F6C;
+            --accent: #007D9C;
+            --accent-hover: #006680;
+            --accent-soft: #E6F4F8;
+            --panel-bg: #0B2530;
+            --panel-grid: rgba(0, 173, 216, 0.14);
+            --panel-ink: #F2FAFC;
+            --panel-muted: #8AC4D4;
+            --btn-bg: #1B1B18;
+            --btn-ink: #FFFFFF;
+            --btn-hover: #000000;
+            --code-bg: #F3F4F2;
+            --code-border: #E3E3E0;
+            --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -12px rgba(27, 27, 24, 0.08);
+        }
+
+        [data-theme="dark"] {
+            --bg: #0A0A0A;
+            --surface: #161615;
+            --surface-muted: #1E1E1C;
+            --border: #2B2B28;
+            --border-strong: #3E3E3A;
+            --ink: #EDEDEC;
+            --ink-muted: #A1A09A;
+            --accent: #00ADD8;
+            --accent-hover: #29C1E8;
+            --accent-soft: rgba(0, 173, 216, 0.14);
+            --panel-bg: #071921;
+            --panel-grid: rgba(0, 173, 216, 0.16);
+            --panel-ink: #F2FAFC;
+            --panel-muted: #8AC4D4;
+            --btn-bg: #EEEEEC;
+            --btn-ink: #1C1C1A;
+            --btn-hover: #FFFFFF;
+            --code-bg: #1F1F1D;
+            --code-border: #333330;
+            --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: "Instrument Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 24px 20px 28px;
+        }
+
+        .topbar {
+            width: 100%;
+            max-width: 1020px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--ink);
+            font-weight: 600;
+            font-size: 15px;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-mark {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: var(--accent);
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .nav {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: var(--ink);
+            font-size: 13.5px;
+            font-weight: 500;
+            padding: 6px 14px;
+            border-radius: 5px;
+            border: 1px solid transparent;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .nav-link:hover {
+            border-color: var(--border);
+            background: var(--surface);
+        }
+
+        .nav-link-outline {
+            border-color: var(--border);
+            background: var(--surface);
+        }
+
+        .nav-link-outline:hover {
+            border-color: var(--border-strong);
+        }
+
+        .theme-btn {
+            background: var(--surface);
+            color: var(--ink);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 6px 10px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            transition: border-color 0.15s ease;
+        }
+
+        .theme-btn:hover {
+            border-color: var(--border-strong);
+        }
+
+        .shell {
+            width: 100%;
+            max-width: 1020px;
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .left-panel {
+            padding: 44px 48px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--accent);
+            margin-bottom: 12px;
+        }
+
+        .eyebrow-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--accent);
+        }
+
+        h1 {
+            margin: 0 0 10px;
+            font-size: 26px;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            line-height: 1.25;
+        }
+
+        .lead {
+            margin: 0 0 28px;
+            font-size: 14.5px;
+            line-height: 1.6;
+            color: var(--ink-muted);
+        }
+
+        .steps {
+            list-style: none;
+            margin: 0 0 32px;
+            padding: 0;
+            position: relative;
+        }
+
+        .steps::before {
+            content: "";
+            position: absolute;
+            left: 11px;
+            top: 12px;
+            bottom: 12px;
+            width: 1px;
+            background: var(--border);
+        }
+
+        .step {
+            position: relative;
+            padding-left: 34px;
+            padding-bottom: 20px;
+        }
+
+        .step:last-child {
+            padding-bottom: 0;
+        }
+
+        .step-bullet {
+            position: absolute;
+            left: 4px;
+            top: 4px;
+            width: 15px;
+            height: 15px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .step-bullet::after {
+            content: "";
+            width: 5px;
+            height: 5px;
+            border-radius: 999px;
+            background: var(--accent);
+        }
+
+        .step-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin: 0 0 6px;
+            color: var(--ink);
+        }
+
+        .cmd-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--code-bg);
+            border: 1px solid var(--code-border);
+            border-radius: 5px;
+            padding: 5px 10px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px;
+            color: var(--ink);
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .cmd-prompt {
+            color: var(--accent);
+            user-select: none;
+        }
+
+        .copy-btn {
+            background: transparent;
+            border: none;
+            color: var(--ink-muted);
+            cursor: pointer;
+            font-size: 11px;
+            font-family: inherit;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        .copy-btn:hover {
+            color: var(--ink);
+            background: var(--border);
+        }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--btn-bg);
+            color: var(--btn-ink);
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 500;
+            padding: 10px 18px;
+            border-radius: 6px;
+            border: 1px solid var(--btn-bg);
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+
+        .btn-primary:hover {
+            background: var(--btn-hover);
+        }
+
+        .btn-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 13.5px;
+            font-weight: 500;
+            padding: 8px 6px;
+            border-bottom: 1px solid transparent;
+        }
+
+        .btn-link:hover {
+            border-bottom-color: var(--accent);
+        }
+
+        .right-panel {
+            background: var(--panel-bg);
+            color: var(--panel-ink);
+            padding: 40px 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            border-left: 1px solid var(--border);
+        }
+
+        .right-panel::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(to right, var(--panel-grid) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--panel-grid) 1px, transparent 1px);
+            background-size: 32px 32px;
+            pointer-events: none;
+        }
+
+        .artwork {
+            position: relative;
+            z-index: 1;
+            margin: auto 0;
+            padding: 20px 0;
+        }
+
+        .wordmark-svg {
+            width: 100%;
+            max-width: 320px;
+            display: block;
+            margin: 0 auto 24px;
+        }
+
+        .arch-pills {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .arch-item {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(0, 173, 216, 0.25);
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+
+        .arch-label {
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--panel-muted);
+            margin-bottom: 3px;
+        }
+
+        .arch-val {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--panel-ink);
+        }
+
+        .panel-foot {
+            position: relative;
+            z-index: 1;
+            font-size: 12px;
+            color: var(--panel-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .footer-bar {
+            width: 100%;
+            max-width: 1020px;
+            margin-top: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 12.5px;
+            color: var(--ink-muted);
+        }
+
+        .meta-list {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12px;
+        }
+
+        .meta-sep {
+            opacity: 0.4;
+        }
+
+        @media (max-width: 820px) {
+            .shell {
+                grid-template-columns: 1fr;
+            }
+            .right-panel {
+                order: -1;
+                border-left: none;
+                border-bottom: 1px solid var(--border);
+                padding: 32px 24px;
+            }
+            .left-panel {
+                padding: 32px 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <header class="topbar">
+        <a class="brand" href="/">
+            <span class="brand-mark">MG</span>
+            <span>{{ if .AppName }}{{ .AppName }}{{ else }}Mulyo Go{{ end }}</span>
+        </a>
+        <nav class="nav">
+            <a class="nav-link" href="/sample/product">Sample CRUD</a>
+            @auth
+            <a class="nav-link" href="/auth/logout">Logout ({{ .UserName }})</a>
+            @endauth
+            @guest
+            <a class="nav-link" href="/auth/login">Sign In</a>
+            <a class="nav-link nav-link-outline" href="/auth/register">Register</a>
+            @endguest
+            <a class="nav-link" href="/health/ready">Health</a>
+            <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle theme" title="Toggle light/dark theme">◐</button>
+        </nav>
+    </header>
+
+    <main class="shell">
+        <section class="left-panel">
+            <div>
+                <div class="eyebrow">
+                    <span class="eyebrow-dot"></span>
+                    <span>Application Ready</span>
+                </div>
+                <h1>Let's get started</h1>
+                <p class="lead">
+                    <strong>Mulyo Go</strong> pairs Go's native speed and single-binary simplicity with an expressive HMVC architecture, GBR Blade templates, and Artisan-style CLI tooling.
+                </p>
+
+                <ol class="steps">
+                    <li class="step">
+                        <span class="step-bullet"></span>
+                        <p class="step-title">Generate an HMVC module &amp; resource controller</p>
+                        <div class="cmd-row">
+                            <span class="cmd-prompt">$</span>
+                            <code>mulyo-go make:module Blog &amp;&amp; mulyo-go make:controller Post -m Blog --resource</code>
+                            <button type="button" class="copy-btn" data-copy="mulyo-go make:module Blog && mulyo-go make:controller Post -m Blog --resource">Copy</button>
+                        </div>
+                    </li>
+                    <li class="step">
+                        <span class="step-bullet"></span>
+                        <p class="step-title">Scaffold authentication, models, or database migrations</p>
+                        <div class="cmd-row">
+                            <span class="cmd-prompt">$</span>
+                            <code>mulyo-go make:auth &amp;&amp; mulyo-go migrate</code>
+                            <button type="button" class="copy-btn" data-copy="mulyo-go make:auth && mulyo-go migrate">Copy</button>
+                        </div>
+                    </li>
+                    <li class="step">
+                        <span class="step-bullet"></span>
+                        <p class="step-title">Inspect routes, drivers, and framework health</p>
+                        <div class="cmd-row">
+                            <span class="cmd-prompt">$</span>
+                            <code>mulyo-go doctor &amp;&amp; mulyo-go route:list</code>
+                            <button type="button" class="copy-btn" data-copy="mulyo-go doctor && mulyo-go route:list">Copy</button>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="actions">
+                <a href="/sample/product" class="btn-primary">
+                    <span>Open Sample CRUD</span>
+                    <span aria-hidden="true">→</span>
+                </a>
+                <a href="/auth/login" class="btn-link">Sign In Demo ↗</a>
+                <a href="/api/health" class="btn-link">API Health ↗</a>
+            </div>
+        </section>
+
+        <aside class="right-panel">
+            <div class="artwork">
+                <svg class="wordmark-svg" viewBox="0 0 320 96" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mulyo Go">
+                    <rect x="2" y="14" width="68" height="68" rx="14" stroke="#00ADD8" stroke-width="2.5" fill="rgba(0,173,216,0.1)"/>
+                    <path d="M20 62V34L36 50L52 34V62" stroke="#F2FAFC" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="36" cy="24" r="3" fill="#00ADD8"/>
+                    <text x="86" y="54" fill="#F2FAFC" font-family="Instrument Sans, Inter, system-ui, sans-serif" font-size="34" font-weight="700" letter-spacing="-1">Mulyo</text>
+                    <text x="192" y="54" fill="#00ADD8" font-family="Instrument Sans, Inter, system-ui, sans-serif" font-size="34" font-weight="700" letter-spacing="-1">Go</text>
+                    <text x="87" y="75" fill="#8AC4D4" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="11.5" letter-spacing="1.4">HMVC WEB FRAMEWORK</text>
+                </svg>
+
+                <div class="arch-pills">
+                    <div class="arch-item">
+                        <span class="arch-label">Templates</span>
+                        <span class="arch-val">GBR Blade Engine</span>
+                    </div>
+                    <div class="arch-item">
+                        <span class="arch-label">Database</span>
+                        <span class="arch-val">MySQL · PG · SQLite</span>
+                    </div>
+                    <div class="arch-item">
+                        <span class="arch-label">Auth &amp; Security</span>
+                        <span class="arch-val">Session · Token · CSRF</span>
+                    </div>
+                    <div class="arch-item">
+                        <span class="arch-label">Async Engine</span>
+                        <span class="arch-val">Queue · Cron · WS</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-foot">
+                <span>github.com/mulyo-go/framework</span>
+                <span>{{ .FrameworkVersion }}</span>
+            </div>
+        </aside>
+    </main>
+
+    <footer class="footer-bar">
+        <span>Powered by <strong>Mulyo Go</strong></span>
+        <div class="meta-list">
+            <span>{{ .GoVersion }}</span>
+            <span class="meta-sep">·</span>
+            <span>env: {{ .AppEnv }}</span>
+            <span class="meta-sep">·</span>
+            <span>routing: {{ .RoutingMode }}</span>
+            <span class="meta-sep">·</span>
+            <span>cache: {{ .CacheDriver }}</span>
+        </div>
+    </footer>
+</div>
+
+<script>
+    (function () {
+        var root = document.documentElement;
+        var saved = localStorage.getItem('mulyo_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            root.setAttribute('data-theme', 'dark');
+        }
+        var btn = document.getElementById('themeToggle');
+        if (btn) {
+            btn.addEventListener('click', function () {
+                var isDark = root.getAttribute('data-theme') === 'dark';
+                var next = isDark ? 'light' : 'dark';
+                root.setAttribute('data-theme', next);
+                localStorage.setItem('mulyo_theme', next);
+            });
+        }
+        document.querySelectorAll('.copy-btn').forEach(function (el) {
+            el.addEventListener('click', function () {
+                var text = el.getAttribute('data-copy') || '';
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(text).then(function () {
+                        var orig = el.textContent;
+                        el.textContent = 'Copied';
+                        setTimeout(function () { el.textContent = orig; }, 1400);
+                    });
+                }
+            });
+        });
+    })();
+</script>
+</body>
+</html>

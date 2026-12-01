@@ -1,0 +1,6 @@
+{
+  "app": {
+    "welcome": "Welcome to Mulyo Go",
+    "subtitle": "An expressive HMVC Go web framework with Laravel-inspired developer experience."
+  }
+}
